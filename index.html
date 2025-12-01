@@ -1,0 +1,527 @@
+
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Registrasi Mata Kuliah - UKIM (Terintegrasi)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        :root{
+            --primary:#54eb08;
+            --accent:#7e5eea;
+            --glass: rgba(91, 195, 105, 0.85);
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background-color: #bcc3ce; /* Warna cadangan */
+        }
+
+        /* TAMBAHKAN KODE INI UNTUK BACKGROUND GAMBAR FAKULTAS */
+        body {
+            /* PENTING: GANTI 'latar_fakultas.jpg' dengan NAMA FILE GAMBAR FAKULTAS Anda */
+            background-image: url('latar_fakultas.jpg'); 
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            position: relative;
+        }
+
+        /* TAMBAHKAN KODE INI UNTUK EFEK OVERLAY (LAPISAN GELAP/BLUR) */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4); /* 40% kegelapan agar tulisan kontras */
+            z-index: -1;
+        }
+        
+        @keyframes bgMove {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+        .app-shell{max-width:1200px;margin:36px auto;padding:20px;}
+        .campus-header{color:#000000;text-align:center;margin-bottom:18px;text-shadow:0 4px 12px rgba(0,0,0,0.25)}
+        .login-panel{max-width:420px;margin:14px auto;padding:26px;background:var(--glass);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.12)}
+        .dashboard-container{background:rgba(255,255,255,0.97);border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,0.15)}
+        .form-control{border-radius:12px}
+        .btn{border-radius:20px}
+        .course-card{border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06);transition:transform .18s}
+        .course-card:hover{transform:translateY(-4px)}
+        .selected-count{font-weight:700}
+        .conflict-alert{display:none}
+        .small-muted{color:#555}
+        /* registration improvements */
+        .courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+        .filter-bar{display:flex;gap:8px;flex-wrap:wrap}
+        .tag{background:#e4e6ed;padding:6px 10px;border-radius:999px;font-size:13px}
+        /* responsive */
+        @media (max-width:768px){.app-shell{padding:12px}}
+        /* responsive */
+        @media (max-width:768px){.app-shell{padding:12px}}
+        /* START: CSS Tambahan untuk Logo */
+        .campus-logo {
+            width: 90px; /* Ukuran logo disesuaikan */
+            height: auto;
+            border-radius: 50%; 
+            box-shadow: 0 4px 15px rgba(13, 12, 12, 0.1);
+            border: 3px solid var(--primary); 
+            padding: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="campus-header">
+            <h2><b>Universitas Kristen Indonesia Maluku</b></h2>
+            <h5><b>Fakultas Ilmu Komputer — Program Studi Informatika & Sistem Informasi</b></h5>
+            <p>Semester Ganjil 2025/2026 (Semester Ganjil)</p>
+        </div>
+
+        <!-- LOGIN (user isi sendiri username/password) -->
+        <div id="login" class="login-panel">
+            <div class="text-center mb-4">
+                <img src="logoukim.jpg" alt="Logo UKIM" class="campus-logo">
+            </div>
+            <h3 class="text-center mb-3"><i class="bi bi-person-circle"></i> Login Sistem Registrasi</h3>
+            <form id="loginForm" onsubmit="return false;">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input id="username" class="form-control" type="text" placeholder="Masukkan username Anda" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input id="password" class="form-control" type="password" placeholder="Masukkan password Anda" required />
+                </div>
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-primary" onclick="doLogin()"><i class="bi bi-box-arrow-in-right"></i> Login</button>
+                    <button type="button" class="btn btn-outline-light" onclick="resetLocalLogin()">Reset</button>
+                </div>
+                <p class="mt-3 small text-muted">Catatan: Username & Password tidak diset oleh sistem — Anda isi sendiri saat login.</p>
+            </form>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="dashboard-container" style="display:none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>Selamat Datang, <span id="userRole">-</span> — <span id="usernameDisplay">-</span></h4>
+                <div>
+                    <button class="btn btn-danger me-2" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                    <button class="btn btn-secondary" onclick="downloadKRS()"><i class="bi bi-download"></i> Export KRS</button>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs" id="mainTab" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#beranda">Beranda</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#registrasi">Registrasi Mata Kuliah</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#setting">Setting</button></li>
+            </ul>
+
+            <div class="tab-content mt-4">
+                <div class="tab-pane fade show active" id="beranda">
+                    <h5>Mata Kuliah Terdaftar</h5>
+                    <div id="registeredCoursesContainer" class="mt-3"></div>
+                </div>
+
+                <div class="tab-pane fade" id="registrasi">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="filter-bar">
+                            <div>
+                                <label class="form-label mb-0">Angkatan</label>
+                                <select id="angkatan" class="form-select">
+                                    <option value="">Pilih Angkatan</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2025">2025</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-0">Program Studi</label>
+                                <select id="prodi" class="form-select">
+                                    <option value="">Pilih Program Studi</option>
+                                    <option value="Informatika">Informatika</option>
+                                    <option value="Sistem Informasi">Sistem Informasi</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-0">Cari</label>
+                                <input id="searchCourse" class="form-control" placeholder="Cari nama mata kuliah / dosen / ruang" />
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="tag">Dipilih: <span id="selectedCount">0</span> — <span id="selectedSKS">0</span> SKS</div>
+                        </div>
+                    </div>
+
+                    <div id="conflictAlert" class="alert alert-danger conflict-alert" role="alert"></div>
+
+                    <form id="registrationForm" onsubmit="return false;">
+                        <div id="courseList" class="courses-grid"></div>
+                        <div class="mt-3 d-flex justify-content-end gap-2">
+                            <button id="selectAllBtn" class="btn btn-outline-primary">Pilih Semua</button>
+                            <button id="btnDaftar" class="btn btn-success">Daftar Terpilih</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="tab-pane fade" id="setting">
+                    <h5>Setting Akun</h5>
+                    <form id="settingForm" class="row g-3" onsubmit="return false;">
+                        <div class="col-md-6">
+                            <label class="form-label">Username Baru</label>
+                            <input id="newUsername" class="form-control" type="text" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password Baru</label>
+                            <input id="newPassword" class="form-control" type="password" />
+                        </div>
+                        <div class="col-12 text-end">
+                            <button class="btn btn-primary">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="extraArea" class="mt-4"></div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+         // ===== DATA MATA KULIAH (GABUNGAN JADWAL BARU) =====
+        const courses = {
+            // =======================================================
+            // ===== ANGKATAN 2023 | PROGRAM STUDI INFORMATIKA =====
+            // =======================================================
+            "2023": {
+                "Informatika": [
+                    // 1. Manajemen Proyek TI
+                    { id: 1001, name: "Manajemen Proyek Teknologi Informasi", kelas: "A", sks: 3, hari: "Sabtu", jam: "15:00-17:00", ruangan: "Ruangan IV", dosen: "Trientje M. Tamtelhitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 1002, name: "Manajemen Proyek Teknologi Informasi", kelas: "B", sks: 3, hari: "Selasa", jam: "17:00-19:00", ruangan: "Ruangan IV", dosen: "M.Kom", dayaTampung: 60 }, // Dosen perlu dikoreksi
+                    { id: 1003, name: "Manajemen Proyek Teknologi Informasi", kelas: "C", sks: 3, hari: "Sabtu", jam: "11:00-13:00", ruangan: "Ruangan IV", dosen: "Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 60 },
+                    // 2. Analisis dan Desain Perangkat Lunak
+                    { id: 1004, name: "Analisis dan Desain Perangkat Lunak", kelas: "A", sks: 3, hari: "Rabu", jam: "07:00-08:30", ruangan: "Ruangan IV", dosen: "Joanna C. Patty, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 1005, name: "Analisis dan Desain Perangkat Lunak", kelas: "B", sks: 3, hari: "Rabu", jam: "08:30-10:00", ruangan: "Ruangan IV", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 1006, name: "Analisis dan Desain Perangkat Lunak", kelas: "C", sks: 3, hari: "Jumat", jam: "16:00-18:00", ruangan: "Ruangan IV", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 3. Komputasi Paralel dan Terdistribusi
+                    { id: 1007, name: "Teo & Prak Komputasi Paralel dan Terdistribusi", kelas: "A", sks: 3, hari: "Jumat", jam: "12:00-14:00", ruangan: "Lab 2", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1008, name: "Teo & Prak Komputasi Paralel dan Terdistribusi", kelas: "B", sks: 3, hari: "Kamis", jam: "15:00-17:00", ruangan: "Lab 2", dosen: "Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 1009, name: "Teo & Prak Komputasi Paralel dan Terdistribusi", kelas: "C", sks: 3, hari: "Senin", jam: "10:00-12:00", ruangan: "Lab 2", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1010, name: "Teo & Prak Komputasi Paralel dan Terdistribusi", kelas: "D", sks: 3, hari: "Selasa", jam: "08:00-10:00", ruangan: "Lab 2", dosen: "Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 1011, name: "Teo & Prak Komputasi Paralel dan Terdistribusi", kelas: "E", sks: 3, hari: "Kamis", jam: "14:00-16:00", ruangan: "Lab 3", dosen: "Paul R. Pelupessy, S.SI., M.Kom", dayaTampung: 30 },
+                    // 4. Pemrograman Berbasis Platform
+                    { id: 1015, name: "Teo & Prak Pemrograman Berbasis Platform", kelas: "A", sks: 3, hari: "Selasa", jam: "13:00-15:00", ruangan: "Lab 1", dosen: "Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1016, name: "Teo & Prak Pemrograman Berbasis Platform", kelas: "B", sks: 3, hari: "Rabu", jam: "12:10-14:10", ruangan: "Lab 3", dosen: "Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 1017, name: "Teo & Prak Pemrograman Berbasis Platform", kelas: "C", sks: 3, hari: "Kamis", jam: "15:00-17:00", ruangan: "Lab 2", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1018, name: "Teo & Prak Pemrograman Berbasis Platform", kelas: "D", sks: 3, hari: "Kamis", jam: "10:00-12:00", ruangan: "Lab 3", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 1019, name: "Teo & Prak Pemrograman Berbasis Platform", kelas: "E", sks: 3, hari: "Rabu", jam: "16:00-18:00", ruangan: "Lab 3", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 40 },
+                    // 5. Internet of Things
+                    { id: 1025, name: "Internet of Things", kelas: "A", sks: 3, hari: "Rabu", jam: "18:00-20:00", ruangan: "Ruangan I", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 1026, name: "Internet of Things", kelas: "B", sks: 3, hari: "Selasa", jam: "10:00-12:00", ruangan: "Ruangan I", dosen: "Dessy G. Palyama, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 1027, name: "Internet of Things", kelas: "C", sks: 3, hari: "Sabtu", jam: "17:00-19:00", ruangan: "Ruangan I", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 6. Oracle Intro
+                    { id: 1028, name: "Teo & Prak Oracle Intro", kelas: "A", sks: 3, hari: "Jumat", jam: "10:00-12:00", ruangan: "Lab 2", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1029, name: "Teo & Prak Oracle Intro", kelas: "B", sks: 3, hari: "Jumat", jam: "14:00-16:00", ruangan: "Lab 2", dosen: "Reynaldi Siwalette, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1030, name: "Teo & Prak Oracle Intro", kelas: "C", sks: 3, hari: "Sabtu", jam: "13:00-15:00", ruangan: "Lab 2", dosen: "Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 30 },
+                    // 7. Pemrograman Web Lanjutan
+                    { id: 1034, name: "Teo & Prak Pemrograman Web Lanjutan", kelas: "A", sks: 3, hari: "Selasa", jam: "13:00-15:00", ruangan: "Lab 2", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1035, name: "Teo & Prak Pemrograman Web Lanjutan", kelas: "B", sks: 3, hari: "Rabu", jam: "14:10-16:10", ruangan: "Lab 1", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1036, name: "Teo & Prak Pemrograman Web Lanjutan", kelas: "C", sks: 3, hari: "Jumat", jam: "14:00-16:00", ruangan: "Lab 1", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1037, name: "Teo & Prak Pemrograman Web Lanjutan", kelas: "D", sks: 3, hari: "Senin", jam: "14:30-16:30", ruangan: "Lab 3", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 40 },
+                    // 8. Rebust Security Network Association (RSNA)
+                    { id: 1042, name: "Teo & Prak Rebust Security Network Association (RSNA)", kelas: "A", sks: 3, hari: "Senin", jam: "08:00-10:00", ruangan: "Lab 2", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1043, name: "Teo & Prak Rebust Security Network Association (RSNA)", kelas: "B", sks: 3, hari: "Rabu", jam: "14:10-15:10", ruangan: "Lab 2", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1044, name: "Teo & Prak Rebust Security Network Association (RSNA)", kelas: "C", sks: 3, hari: "Jumat", jam: "14:00-16:00", ruangan: "Lab 2", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1045, name: "Teo & Prak Rebust Security Network Association (RSNA)", kelas: "D", sks: 3, hari: "Selasa", jam: "15:00-17:00", ruangan: "Lab 1", dosen: "Robert R. Y. Manaha, S.Kom., M.Kom", dayaTampung: 30 },
+                    // 14. Keamanan Jaringan
+                    { id: 1050, name: "Teo & Prak Keamanan Jaringan", kelas: "A", sks: 3, hari: "Kamis", jam: "12:00-14:00", ruangan: "Lab 1", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 1051, name: "Teo & Prak Keamanan Jaringan", kelas: "B", sks: 3, hari: "Sabtu", jam: "09:00-11:00", ruangan: "Lab 1", dosen: "Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    { id: 1052, name: "Teo & Prak Keamanan Jaringan", kelas: "C", sks: 3, hari: "Rabu", jam: "10:00-12:00", ruangan: "Lab 1", dosen: "Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    { id: 1053, name: "Teo & Prak Keamanan Jaringan", kelas: "D", sks: 3, hari: "Kamis", jam: "10:00-12:00", ruangan: "Lab 1", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 30 },
+                 ]
+            },
+
+            // =======================================================
+            // ===== ANGKATAN 2024 | PROGRAM STUDI INFORMATIKA =====
+            // =======================================================
+            "2024": {
+                "Informatika": [
+                    // 1. Jaringan Komputer
+                    { id: 2001, name: "Jaringan Komputer", kelas: "A", sks: 2, hari: "Jumat", jam: "07:30-09:30", ruangan: "Ruangan I", dosen: "Trientje M. Tamtelahitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2002, name: "Jaringan Komputer", kelas: "B", sks: 2, hari: "Selasa", jam: "15:00-17:00", ruangan: "Ruangan I", dosen: "Trientje M. Tamtelahitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2003, name: "Jaringan Komputer", kelas: "C", sks: 2, hari: "Senin", jam: "18:00-20:00", ruangan: "Ruangan I", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2004, name: "Jaringan Komputer", kelas: "D", sks: 2, hari: "Rabu", jam: "18:40-20:00", ruangan: "Ruangan I", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2005, name: "Jaringan Komputer", kelas: "E", sks: 2, hari: "Rabu", jam: "12:00-14:00", ruangan: "Ruangan I", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 2. Matematika Diskrit
+                    { id: 2006, name: "Matematika Diskrit", kelas: "A", sks: 3, hari: "Selasa", jam: "18:00-20:00", ruangan: "Ruangan II", dosen: "Dessy G. Palyama, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2007, name: "Matematika Diskrit", kelas: "B", sks: 3, hari: "Kamis", jam: "15:00-17:00", ruangan: "Ruangan II", dosen: "Julius Ch. Apono, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2008, name: "Matematika Diskrit", kelas: "C", sks: 3, hari: "Rabu", jam: "07:30-09:30", ruangan: "Ruangan II", dosen: "Julius Ch. Apono, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2009, name: "Matematika Diskrit", kelas: "D", sks: 3, hari: "Sabtu", jam: "12:00-14:00", ruangan: "Ruangan II", dosen: "Julius Ch. Apono, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 3. Sistem Operasi
+                    { id: 2010, name: "Teo & Prak Sistem Operasi", kelas: "A", sks: 3, hari: "Sabtu", jam: "12:00-14:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2011, name: "Teo & Prak Sistem Operasi", kelas: "B", sks: 3, hari: "Jumat", jam: "08:00-10:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2012, name: "Teo & Prak Sistem Operasi", kelas: "C", sks: 3, hari: "Senin", jam: "14:00-16:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 2013, name: "Teo & Prak Sistem Operasi", kelas: "D", sks: 3, hari: "Senin", jam: "10:00-12:00", ruangan: "Lab 2", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 2014, name: "Teo & Prak Sistem Operasi", kelas: "E", sks: 3, hari: "Jumat", jam: "18:00-20:00", ruangan: "Lab 1", dosen: "Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    { id: 2015, name: "Teo & Prak Sistem Operasi", kelas: "F", sks: 3, hari: "Jumat", jam: "12:00-14:00", ruangan: "Lab 2", dosen: "Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    // 4. Kompleksitas Algoritma
+                    { id: 2022, name: "Kompleksitas Algoritma", kelas: "A", sks: 3, hari: "Selasa", jam: "13:00-15:00", ruangan: "Informatika III", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2023, name: "Kompleksitas Algoritma", kelas: "B", sks: 3, hari: "Sabtu", jam: "17:00-19:00", ruangan: "Informatika III", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2024, name: "Kompleksitas Algoritma", kelas: "C", sks: 3, hari: "Jumat", jam: "19:00-21:00", ruangan: "Informatika III", dosen: "Hennie Tuhuteru, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 2025, name: "Kompleksitas Algoritma", kelas: "D", sks: 3, hari: "Sabtu", jam: "18:40-20:40", ruangan: "Informatika III", dosen: "Belfrit V. Batlajery, Ph.D", dayaTampung: 60 },
+                    { id: 2026, name: "Kompleksitas Algoritma", kelas: "E", sks: 3, hari: "Sabtu", jam: "19:00-21:00", ruangan: "Informatika III", dosen: "Belfrit V. Batlajery, Ph.D", dayaTampung: 60 },
+                    { id: 2027, name: "Kompleksitas Algoritma", kelas: "F", sks: 3, hari: "Sabtu", jam: "19:00-21:00", ruangan: "Informatika III", dosen: "Belfrit V. Batlajery, Ph.D", dayaTampung: 60 },
+                    // 5. Etika Kristen
+                    { id: 2028, name: "Etika Kristen", kelas: "A", sks: 2, hari: "Sabtu", jam: "15:00-17:00", ruangan: "Ruangan IV", dosen: "Desianus Leunupun, S.Th., M.Th", dayaTampung: 60 },
+                    { id: 2029, name: "Etika Kristen", kelas: "B", sks: 2, hari: "Jumat", jam: "10:00-11:40", ruangan: "Ruangan IV", dosen: "Desianus Leunupun, S.Th., M.Th", dayaTampung: 60 },
+                    { id: 2030, name: "Etika Kristen", kelas: "C", sks: 2, hari: "Senin", jam: "12:00-14:00", ruangan: "Ruangan IV", dosen: "Desianus Leunupun, S.Th., M.Th", dayaTampung: 60 },
+                    { id: 2031, name: "Etika Kristen", kelas: "D", sks: 2, hari: "Rabu", jam: "14:00-15:40", ruangan: "Ruangan IV", dosen: "Desianus Leunupun, S.Th., M.Th", dayaTampung: 60 },
+                    // 6. Pendidikan Multikulturalisme
+                    { id: 2032, name: "Pendidikan Multikulturalisme", kelas: "A", sks: 2, hari: "Kamis", jam: "10:00-12:00", ruangan: "Ruangan I", dosen: "Drs. Marthen Maispatella, M.Si", dayaTampung: 60 },
+                    { id: 2033, name: "Pendidikan Multikulturalisme", kelas: "B", sks: 2, hari: "Rabu", jam: "10:00-12:00", ruangan: "Ruangan I", dosen: "Drs. Marthen Maispatella, M.Si", dayaTampung: 60 },
+                    { id: 2034, name: "Pendidikan Multikulturalisme", kelas: "C", sks: 2, hari: "Jumat", jam: "16:30-18:00", ruangan: "Ruangan I", dosen: "Drs. Marthen Maispatella, M.Si", dayaTampung: 60 },
+                    { id: 2035, name: "Pendidikan Multikulturalisme", kelas: "D", sks: 2, hari: "Rabu", jam: "12:00-13:40", ruangan: "Ruangan I", dosen: "Drs. Marthen Maispatella, M.Si", dayaTampung: 60 },
+                    // 7. Sistem Informasi Geografis
+                    { id: 2036, name: "Teo & Prak Sistem Informasi Geografis", kelas: "A", sks: 3, hari: "Rabu", jam: "10:00-12:00", ruangan: "Lab 3", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2037, name: "Teo & Prak Sistem Informasi Geografis", kelas: "B", sks: 3, hari: "Kamis", jam: "12:00-14:00", ruangan: "Lab 3", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2038, name: "Teo & Prak Sistem Informasi Geografis", kelas: "C", sks: 3, hari: "Jumat", jam: "14:00-16:00", ruangan: "Lab 3", dosen: "Janeman Sumah, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2039, name: "Teo & Prak Sistem Informasi Geografis", kelas: "D", sks: 3, hari: "Kamis", jam: "08:00-10:00", ruangan: "Lab 2", dosen: "Ravensca Matatula, S.Si., M.Kom", dayaTampung: 30 },
+                    { id: 2040, name: "Teo & Prak Sistem Informasi Geografis", kelas: "E", sks: 3, hari: "Senin", jam: "08:00-10:00", ruangan: "Lab 2", dosen: "Ravensca Matatula, S.Si., M.Kom", dayaTampung: 30 },
+                    // 8. Multimedia
+                    { id: 2046, name: "Teo & Prak Multimedia", kelas: "A", sks: 3, hari: "Sabtu", jam: "12:00-14:00", ruangan: "Lab 2", dosen: "Joanna C. Patty, S.T., M.Kom", dayaTampung: 30 },
+                    { id: 2047, name: "Teo & Prak Multimedia", kelas: "B", sks: 3, hari: "Sabtu", jam: "10:10-12:00", ruangan: "Lab 1", dosen: "Joanna C. Patty, S.T., M.Kom", dayaTampung: 30 },
+                    { id: 2048, name: "Teo & Prak Multimedia", kelas: "C", sks: 3, hari: "Senin", jam: "14:00-16:00", ruangan: "Lab 1", dosen: "Joanna C. Patty, S.T., M.Kom", dayaTampung: 30 },
+                    { id: 2049, name: "Teo & Prak Multimedia", kelas: "D", sks: 3, hari: "Selasa", jam: "10:00-12:00", ruangan: "Lab 3", dosen: "Marchello G. Selenussa, S.Kom., M.Kom", dayaTampung: 40 },
+                    { id: 2050, name: "Teo & Prak Multimedia", kelas: "E", sks: 3, hari: "Rabu", jam: "16:00-18:00", ruangan: "Lab 2", dosen: "Marchello G. Selenussa, S.Kom., M.Kom", dayaTampung: 30 },
+                    { id: 2051, name: "Teo & Prak Multimedia", kelas: "F", sks: 3, hari: "Sabtu", jam: "08:00-10:00", ruangan: "Lab 2", dosen: "Marchello G. Selenussa, S.Kom., M.Kom", dayaTampung: 30 },
+                 ],
+                // =======================================================
+                // ===== ANGKATAN 2024 | PROGRAM STUDI SISTEM INFORMASI =====
+                // =======================================================
+                "Sistem Informasi": [
+                    { id: 3001, name: "Filsafat Ilmu", kelas: "A", sks: 2, hari: "Selasa", jam: "13:00-15:00", ruangan: "Ruangan I", dosen: "Dr. Richardo F. Nanuru, M.Phil", dayaTampung: 60 },
+                    { id: 3002, name: "Multikulturalisme", kelas: "A", sks: 2, hari: "Jumat", jam: "12:10-14:10", ruangan: "Ruangan II", dosen: "Drs. Marthen Maspaitella, M.Si", dayaTampung: 60 },
+                    { id: 3003, name: "Transformasi Digital", kelas: "A", sks: 3, hari: "Senin", jam: "07:30-09:30", ruangan: "Ruangan III", dosen: "Hennie Tuhuteru, S.Kom, M.Kom, Paul R Pelupessy, S.SL, M.Kom", dayaTampung: 60 },
+                    { id: 3004, name: "Kecerdasan Buatan", kelas: "A", sks: 2, hari: "Kamis", jam: "12:10-14:10", ruangan: "Ruangan IV", dosen: "Joana C Patty, S.T., M.Si, M.Kom, Ravensca Matatula, S.SI, M.Kom", dayaTampung: 60 },
+                    { id: 3005, name: "Pemrograman Berorientasi Objek", kelas: "A", sks: 3, hari: "Selasa", jam: "10:00-12:00", ruangan: "Lab II", dosen: "Reynaldi Siwalette, S.Kom, M.Kom, Julius Ch Apono, S.Kom, M.Kom", dayaTampung: 30 },
+                    { id: 3006, name: "Kepemimpinan & Manajemen Organisasi", kelas: "A", sks: 3, hari: "Rabu", jam: "07:30-09:30", ruangan: "Ruangan I", dosen: "Pieter Leunupun, SE, MM, CEA, CMA, Golda Tomasila, ST, M.Si, M.Kom", dayaTampung: 60 },
+                    { id: 3007, name: "UI/UX Design", kelas: "A", sks: 3, hari: "Jumat", jam: "10:00-12:00", ruangan: "Lab I", dosen: "Mario Indra Manjaruni, S.Si-Telo, M.Cs, Marchello G Salenussa, S.Kom, M.Kom", dayaTampung: 30 },
+                    { id: 3008, name: "Sistem Basis Data Lanjut", kelas: "A", sks: 3, hari: "Rabu", jam: "10:00-12:00", ruangan: "Lab II", dosen: "Golda Tomasila, ST, M.Si, M.Kom, Goldy V Nivaan, S.Kom, M.Kom", dayaTampung: 30 },
+                    { id: 3009, name: "Jaringan Komputer", kelas: "A", sks: 3, hari: "Selasa", jam: "08:00-10:00", ruangan: "Lab I", dosen: "Janeman, Julius Ch Apono, S.Kom, M.Kom", dayaTampung: 30 } // Dosen perlu dikoreksi/dipisah
+                ]
+            },
+
+            // =======================================================
+            // ===== ANGKATAN 2025 | PROGRAM STUDI INFORMATIKA =====
+            // =======================================================
+            "2025": {
+                "Informatika": [
+                    // 1. Agama
+                    { id: 4001, name: "Agama", kelas: "A", sks: 2, hari: "Senin", jam: "14:20-16:00", ruangan: "Ruangan I", dosen: "Desi Leunupun, S.Th., M.Si", dayaTampung: 60 },
+                    { id: 4002, name: "Agama", kelas: "B", sks: 2, hari: "Rabu", jam: "10:00-11:40", ruangan: "Ruangan I", dosen: "Desi Leunupun, S.Th., M.Si", dayaTampung: 60 },
+                    { id: 4003, name: "Agama", kelas: "C", sks: 2, hari: "Selasa", jam: "10:00-11:40", ruangan: "Ruangan I", dosen: "Desi Leunupun, S.Th., M.Si", dayaTampung: 60 },
+                    // 2. Pancasila
+                    { id: 4004, name: "Pancasila", kelas: "A", sks: 2, hari: "Senin", jam: "10:00-11:40", ruangan: "Ruangan II", dosen: "Dr. Simon Pieter Soegijono, SE., M.Si", dayaTampung: 60 },
+                    { id: 4005, name: "Pancasila", kelas: "B", sks: 2, hari: "Jumat", jam: "12:00-13:40", ruangan: "Ruangan II", dosen: "Dr. Simon Pieter Soegijono, SE., M.Si", dayaTampung: 60 },
+                    { id: 4006, name: "Pancasila", kelas: "C", sks: 2, hari: "Jumat", jam: "14:00-15:40", ruangan: "Ruangan II", dosen: "Dr. Simon Pieter Soegijono, SE., M.Si", dayaTampung: 60 },
+                    // 3. Bahasa Indonesia
+                    { id: 4007, name: "Bahasa Indonesia", kelas: "A", sks: 2, hari: "Kamis", jam: "14:00-15:40", ruangan: "Ruangan II", dosen: "Lisse Patipeiluhu, S.Pd., M.Pd", dayaTampung: 60 },
+                    { id: 4008, name: "Bahasa Indonesia", kelas: "B", sks: 2, hari: "Senin", jam: "07:30-09:00", ruangan: "Ruangan II", dosen: "Lisse Patipeiluhu, S.Pd., M.Pd", dayaTampung: 60 },
+                    { id: 4009, name: "Bahasa Indonesia", kelas: "C", sks: 2, hari: "Selasa", jam: "13:50-14:30", ruangan: "Ruangan II", dosen: "Lisse Patipeiluhu, S.Pd., M.Pd", dayaTampung: 60 },
+                    // 4. Kalkulus
+                    { id: 4010, name: "Kalkulus", kelas: "A", sks: 3, hari: "Selasa", jam: "07:30-09:30", ruangan: "Ruangan III", dosen: "Golda Tomasila, ST., M.Si., M.Kom, Trientje M. Tamtelahitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 4011, name: "Kalkulus", kelas: "B", sks: 3, hari: "Jumat", jam: "16:00-18:00", ruangan: "Ruangan III", dosen: "Golda Tomasila, ST., M.Si., M.Kom, Trientje M. Tamtelahitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 4012, name: "Kalkulus", kelas: "C", sks: 3, hari: "Kamis", jam: "18:00-20:00", ruangan: "Ruangan III", dosen: "Golda Tomasila, ST., M.Si., M.Kom, Trientje M. Tamtelahitu, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 5. Logika Matematika
+                    { id: 4013, name: "Logika Matematika", kelas: "A", sks: 3, hari: "Kamis", jam: "16:00-18:00", ruangan: "Ruangan IV", dosen: "Joanna C. Patty, S.T., M.Kom, Dessy G. Palyama, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 4014, name: "Logika Matematika", kelas: "B", sks: 3, hari: "Sabtu", jam: "12:00-14:00", ruangan: "Ruangan IV", dosen: "Joanna C. Patty, S.T., M.Kom, Dessy G. Palyama, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 6. Pengenalan Pemrograman
+                    { id: 4015, name: "Pengenalan Pemrograman", kelas: "A", sks: 2, hari: "Rabu", jam: "16:30-18:30", ruangan: "Ruangan I", dosen: "Joanna C. Patty, S.T., M.Kom, Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 4016, name: "Pengenalan Pemrograman", kelas: "B", sks: 2, hari: "Sabtu", jam: "10:00-12:00", ruangan: "Ruangan I", dosen: "Joanna C. Patty, S.T., M.Kom, Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 60 },
+                    { id: 4017, name: "Pengenalan Pemrograman", kelas: "C", sks: 2, hari: "Sabtu", jam: "08:00-10:00", ruangan: "Ruangan I", dosen: "Joanna C. Patty, S.T., M.Kom, Goldy V. Nivaan, S.Kom., M.Kom", dayaTampung: 60 },
+                    // 7. Algoritma Pemrograman
+                    { id: 4018, name: "Teo & Prak Algoritma Pemrograman", kelas: "A", sks: 3, hari: "Jumat", jam: "08:00-10:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom, Wendel H. Selsily, S,Kom., M.Cs", dayaTampung: 40 },
+                    { id: 4019, name: "Teo & Prak Algoritma Pemrograman", kelas: "B", sks: 3, hari: "Jumat", jam: "10:00-12:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom, Wendel H. Selsily, S,Kom., M.Cs", dayaTampung: 40 },
+                    { id: 4020, name: "Teo & Prak Algoritma Pemrograman", kelas: "C", sks: 3, hari: "Rabu", jam: "08:00-10:00", ruangan: "Lab 3", dosen: "Hennie Tuhuteru, S.Kom., M.Kom, Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 40 },
+                    { id: 4021, name: "Teo & Prak Algoritma Pemrograman", kelas: "D", sks: 3, hari: "Kamis", jam: "12:00-14:00", ruangan: "Lab 2", dosen: "Hennie Tuhuteru, S.Kom., M.Kom, Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    { id: 4022, name: "Teo & Prak Algoritma Pemrograman", kelas: "E", sks: 3, hari: "Kamis", jam: "08:00-10:00", ruangan: "Lab 1", dosen: "Hennie Tuhuteru, S.Kom., M.Kom, Wendel H. Selsily, S.Kom., M.Cs", dayaTampung: 30 },
+                    // 8. Statistika dan Probabilitas
+                    { id: 4028, name: "Teo & Prak Statistika dan Probabilitas", kelas: "A", sks: 3, hari: "Selasa", jam: "15:00-17:00", ruangan: "Lab 2", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 4029, name: "Teo & Prak Statistika dan Probabilitas", kelas: "B", sks: 3, hari: "Selasa", jam: "17:10-19:10", ruangan: "Lab 1", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 4030, name: "Teo & Prak Statistika dan Probabilitas", kelas: "C", sks: 3, hari: "Senin", jam: "12:00-14:00", ruangan: "Lab 1", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 4031, name: "Teo & Prak Statistika dan Probabilitas", kelas: "D", sks: 3, hari: "Rabu", jam: "12:00-14:00", ruangan: "Lab 1", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 4032, name: "Teo & Prak Statistika dan Probabilitas", kelas: "E", sks: 3, hari: "Kamis", jam: "10:00-12:00", ruangan: "Lab 2", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                    { id: 4033, name: "Teo & Prak Statistika dan Probabilitas", kelas: "F", sks: 3, hari: "Selasa", jam: "15:00-17:00", ruangan: "Lab 2", dosen: "Pieter Leunupun, SE., MM., CEA., CMA, Golda Tomasila, ST., M.Si., M.Kom", dayaTampung: 30 },
+                 ],
+                // =======================================================
+                // ===== ANGKATAN 2025 | PROGRAM STUDI SISTEM INFORMASI =====
+                // =======================================================
+                "Sistem Informasi": [
+                    { id: 5001, name: "Agama", kelas: "A", sks: 2, hari: "Senin", jam: "10:00-12:00", ruangan: "Ruangan I", dosen: "Desi Leunupun, S.Th, M.Si", dayaTampung: 60 },
+                    { id: 5002, name: "Pancasila", kelas: "A", sks: 2, hari: "Senin", jam: "12:10-13:50", ruangan: "Ruangan II", dosen: "Dr. Simon Pieter Soegijono, SE, M.Si", dayaTampung: 60 },
+                    { id: 5003, name: "Bahasa Indonesia", kelas: "A", sks: 2, hari: "Selasa", jam: "07:30-08:50", ruangan: "Ruangan III", dosen: "Lisse Patipeiluhu, S.Pd, M,Pd", dayaTampung: 60 },
+                    { id: 5004, name: "Bahasa Inggris", kelas: "A", sks: 3, hari: "Selasa", jam: "16:30-18:30", ruangan: "Ruangan I", dosen: "Marthevienty H.T. Soumokil, S.S, M.A", dayaTampung: 60 },
+                    { id: 5005, name: "Pengantar Teknologi Informasi", kelas: "A", sks: 3, hari: "Rabu", jam: "14:00-16:00", ruangan: "Lab I", dosen: "Paul R. Pelupessy, S.Si, M.Kom, Wendel H. Selsily, S.Kom, M.Cs", dayaTampung: 30 },
+                    { id: 5006, name: "Dasar Pemrograman", kelas: "A", sks: 3, hari: "Rabu", jam: "12:10-14:10", ruangan: "Lab II", dosen: "Mario Indra Manjaruni, S.Si-Teol, M.Cs, Belfrit Victor Batlajery, Ph.D", dayaTampung: 30 },
+                    { id: 5007, name: "Konsep Sistem Informasi", kelas: "A", sks: 2, hari: "Selasa", jam: "10:00-12:00", ruangan: "Ruangan III", dosen: "Trientje M. Tamtelahitu, S.Kom, M.Kom, Marchello G. Selenusa, S.Kom, M.Kom", dayaTampung: 60 },
+                    { id: 5008, name: "Matematika Diskrit", kelas: "A", sks: 3, hari: "Kamis", jam: "07:30-09:30", ruangan: "Ruangan IV", dosen: "Dessy G. Palyama, S.Kom, M.Kom, Ravensca Matatula, S.Si, M.Kom", dayaTampung: 60 }
+                ]
+            }
+        };
+
+        // ===== local storage untuk pendaftaran mahasiswa =====
+        let registeredCourses = JSON.parse(localStorage.getItem('registeredCourses')) || [];
+        let studentRegistrations = JSON.parse(localStorage.getItem('studentRegistrations')) || {};
+
+        // Users intentionally empty — user will input username/password at login
+        const users = [];
+
+        let currentUser = null;
+
+        // ===== helper =====
+        function getAllClasses(){
+            const arr=[]; for(const angk in courses){ for(const prodi in courses[angk]){ arr.push(...courses[angk][prodi]); } } return arr;
+        }
+        function getAllRooms(){ const rooms=new Set(); getAllClasses().forEach(c=>{ if(c.ruangan && c.ruangan !== '-') rooms.add(c.ruangan); }); return Array.from(rooms); }
+        function isTimeConflict(time1, time2){
+            const [s1,e1]=time1.split('-').map(t=>{ const [h,m]=t.split(':').map(Number); return h*60+m;});
+            const [s2,e2]=time2.split('-').map(t=>{ const [h,m]=t.split(':').map(Number); return h*60+m;});
+            return (s1 < e2) && (e1 > s2);
+        }
+
+        // ====== Login yang diminta user (user isi sendiri username & password) ======
+        function doLogin(){
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            if(!username || !password) return alert('Silakan isi username dan password terlebih dahulu.');
+            // Simpan sebagai currentUser di localStorage — sesuai permintaan Anda
+            const u = { username, password, role: 'mahasiswa', nama: username, angkatan: '' };
+            localStorage.setItem('role', u.role);
+            localStorage.setItem('username', u.username);
+            // tambahkan di users (sesi) agar fitur lain bisa menggunakan nama
+            currentUser = u;
+            studentRegistrations = JSON.parse(localStorage.getItem('studentRegistrations')) || {};
+            registeredCourses = studentRegistrations[u.username] ? [...studentRegistrations[u.username]] : [];
+            if(u.angkatan) document.getElementById('angkatan').value = u.angkatan;
+            showDashboard(u.role, u.username);
+        }
+        function resetLocalLogin(){ document.getElementById('username').value=''; document.getElementById('password').value=''; }
+
+        function showDashboard(role, username){
+            document.getElementById('login').style.display='none';
+            document.getElementById('dashboard').style.display='block';
+            document.getElementById('userRole').textContent = role;
+            document.getElementById('usernameDisplay').textContent = username;
+            updateBeranda(); setupRegistration(); setupSetting(); document.getElementById('extraArea').innerHTML='';
+            // render admin/dosen jika diperlukan (left as original functions)
+        }
+        function logout(){ localStorage.removeItem('role'); localStorage.removeItem('username'); currentUser=null; location.reload(); }
+
+        // ===== Beranda =====
+        function updateBeranda(){
+            const container = document.getElementById('registeredCoursesContainer'); container.innerHTML=''; let totalSKS=0;
+            if(!registeredCourses || registeredCourses.length===0){ container.innerHTML = '<p class="text-muted">Belum ada mata kuliah terdaftar.</p>'; return; }
+            const totalSksInfo = document.createElement('h5'); totalSksInfo.className='mt-2'; totalSksInfo.innerHTML=`Total SKS: <strong>${registeredCourses.reduce((s,c)=>s+c.sks,0)}</strong>`;
+            container.appendChild(totalSksInfo);
+            registeredCourses.forEach(course=>{
+                totalSKS += course.sks;
+                const card = document.createElement('div'); card.className='course-card card mb-2 p-2';
+                card.innerHTML = ` <div class="d-flex justify-content-between"><div><h6 class="mb-1">${course.name} <small>(Kls ${course.kelas})</small></h6><p class="mb-0 small-muted"><i class="bi bi-clock"></i> ${course.hari}, ${course.jam} &nbsp; | &nbsp; <i class="bi bi-geo-alt"></i> ${course.ruangan} &nbsp; | &nbsp; <i class="bi bi-person"></i> ${course.dosen} &nbsp; | &nbsp; <strong>${course.sks} SKS</strong></p></div><div><button class="btn btn-sm btn-outline-danger" onclick="removeRegistered(${course.id})"><i class="bi bi-trash"></i></button></div></div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function removeRegistered(id){ if(!confirm('Hapus mata kuliah ini dari daftar terdaftar?')) return; const userKey = currentUser ? currentUser.username : null; if(userKey){ let arr = studentRegistrations[userKey]||[]; arr = arr.filter(c=>c.id!==id); studentRegistrations[userKey]=arr; localStorage.setItem('studentRegistrations', JSON.stringify(studentRegistrations)); registeredCourses=[...arr]; updateBeranda(); return; } registeredCourses = registeredCourses.filter(c=>c.id!==id); localStorage.setItem('registeredCourses', JSON.stringify(registeredCourses)); updateBeranda(); }
+
+        // ===== Registration improved UI =====
+        function setupRegistration(){
+            const angkatanSelect = document.getElementById('angkatan');
+            const prodiSelect = document.getElementById('prodi');
+            const courseList = document.getElementById('courseList');
+            const btnDaftar = document.getElementById('btnDaftar');
+            const selectAllBtn = document.getElementById('selectAllBtn');
+            const conflictAlert = document.getElementById('conflictAlert');
+            const searchInput = document.getElementById('searchCourse');
+            const selectedCountEl = document.getElementById('selectedCount');
+            const selectedSKSEl = document.getElementById('selectedSKS');
+
+            function renderList(){
+                courseList.innerHTML=''; conflictAlert.style.display='none';
+                const angk = angkatanSelect.value; const prodi = prodiSelect.value; const q = searchInput.value.trim().toLowerCase();
+                if(!angk || !prodi){ courseList.innerHTML='<p class="text-muted">Pilih angkatan dan prodi untuk melihat kelas.</p>'; return; }
+                const list = (courses[angk] && courses[angk][prodi]) ? courses[angk][prodi] : [];
+                if(list.length===0){ courseList.innerHTML='<p class="text-muted">Belum ada data mata kuliah untuk pilihan ini.</p>'; return; }
+                const visible = list.filter(c=> (c.name+ ' '+ c.dosen+' '+c.ruangan).toLowerCase().includes(q));
+                visible.forEach(c=>{
+                    const div = document.createElement('div'); div.className='card p-2'; div.style.cursor='pointer';
+                    div.innerHTML = `<div class="d-flex justify-content-between align-items-start"><div><h6 class="mb-1">${c.name} <small class="text-muted">(Kls ${c.kelas})</small></h6><p class="mb-1 small-muted">${c.hari}, ${c.jam} &nbsp; • &nbsp; ${c.ruangan} &nbsp; • &nbsp; ${c.dosen} &nbsp; • &nbsp; <strong>${c.sks} SKS</strong></p></div><div class="ms-2"><input type="checkbox" class="form-check-input course-checkbox" data-id="${c.id}" data-sks="${c.sks}" id="cb-${c.id}"></div></div>`;
+                    courseList.appendChild(div);
+                });
+                updateSelectionInfo();
+            }
+
+            function updateSelectionInfo(){
+                const checked = Array.from(document.querySelectorAll('.course-checkbox:checked'));
+                const count = checked.length; const sks = checked.reduce((s,el)=> s + Number(el.dataset.sks), 0);
+                selectedCountEl.textContent = count; selectedSKSEl.textContent = sks;
+            }
+
+            angkatanSelect.addEventListener('change', renderList);
+            prodiSelect.addEventListener('change', renderList);
+            searchInput.addEventListener('input', renderList);
+
+            document.addEventListener('change', function(e){ if(e.target && e.target.classList.contains('course-checkbox')) updateSelectionInfo(); });
+
+            selectAllBtn.onclick = function(e){ e.preventDefault(); const boxes = Array.from(document.querySelectorAll('.course-checkbox')); if(boxes.length===0) return; const allChecked = boxes.every(b=>b.checked); boxes.forEach(b=>b.checked = !allChecked); updateSelectionInfo(); };
+
+            btnDaftar.onclick = function(e){ e.preventDefault(); conflictAlert.style.display='none';
+                if(!currentUser || currentUser.role !== 'mahasiswa') return alert('Fitur pendaftaran hanya untuk mahasiswa yang login.');
+                const checkedIds = Array.from(document.querySelectorAll('.course-checkbox:checked')).map(cb=>Number(cb.dataset.id)); if(checkedIds.length===0) return alert('Pilih minimal 1 kelas.');
+                const userKey = currentUser.username; let myRegistered = studentRegistrations[userKey] ? [...studentRegistrations[userKey]] : [];
+                let potential = [];
+                let conflict = null;
+                for(const id of checkedIds){ const course = findCourseById(id); if(!course) continue; if(myRegistered.find(r=>r.id===id)) continue; potential.push(course);
+                    // cek konflik dengan yang sudah terdaftar
+                    for(const rc of myRegistered){ if(rc.hari === course.hari && isTimeConflict(rc.jam, course.jam)){ conflict = `Bentrok: ${course.name} (Kls ${course.kelas}) dengan ${rc.name} pada ${course.hari}`; break; } }
+                    if(conflict) break;
+                    // cek konflik antar potential
+                    for(const pc of potential){ if(pc.id !== course.id && pc.hari === course.hari && isTimeConflict(pc.jam, course.jam)){ conflict = `Bentrok antar pilihan: ${course.name} & ${pc.name} pada ${course.hari}`; break; } }
+                    if(conflict) break;
+                    const totalSKS = myRegistered.reduce((s,c)=>s+c.sks,0) + potential.reduce((s,c)=>s+c.sks,0);
+                    if(totalSKS > 24){ conflict = `Melebihi batas SKS (24). Total setelah pendaftaran: ${totalSKS} SKS.`; break; }
+                }
+                if(conflict){ conflictAlert.textContent = conflict; conflictAlert.style.display='block'; return; }
+                // simpan
+                myRegistered.push(...potential);
+                studentRegistrations[userKey] = myRegistered; localStorage.setItem('studentRegistrations', JSON.stringify(studentRegistrations)); registeredCourses = [...myRegistered]; updateBeranda(); alert('Registrasi berhasil!');
+            };
+
+            // jika sudah login sebagai mahasiswa dan punya angkatan di data user, set otomatis
+            if(currentUser && currentUser.angkatan) { angkatanSelect.value = currentUser.angkatan; }
+            // initial render
+            renderList();
+        }
+
+        function findCourseById(id){ for(const angk in courses){ for(const prodi in courses[angk]){ const found = courses[angk][prodi].find(c=>c.id===id); if(found) return found; } } return null; }
+
+        function setupSetting(){ const form = document.getElementById('settingForm'); form.onsubmit = function(e){ e.preventDefault(); const newUsername = document.getElementById('newUsername').value.trim(); const newPassword = document.getElementById('newPassword').value.trim(); if(newUsername && currentUser){ const old = currentUser.username; currentUser.username = newUsername; document.getElementById('usernameDisplay').textContent = newUsername; localStorage.setItem('username', newUsername); if(studentRegistrations && studentRegistrations[old]){ studentRegistrations[newUsername] = studentRegistrations[old]; delete studentRegistrations[old]; localStorage.setItem('studentRegistrations', JSON.stringify(studentRegistrations)); } } if(newPassword && currentUser){ currentUser.password = newPassword; } alert('Perubahan disimpan!'); form.reset(); } }
+
+        // simple export KRS to JSON file
+        function downloadKRS(){ if(!currentUser) return alert('Login terlebih dahulu'); const userKey = currentUser.username; const data = studentRegistrations[userKey] || []; const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `KRS_${userKey}.json`; a.click(); URL.revokeObjectURL(url); }
+
+        // onload init
+        window.onload = function(){
+            // restore current user if stored
+            const role = localStorage.getItem('role'); const username = localStorage.getItem('username');
+            if(role && username){ currentUser = { username, role, nama: username, angkatan: '' }; studentRegistrations = JSON.parse(localStorage.getItem('studentRegistrations')) || {}; registeredCourses = studentRegistrations[username] ? [...studentRegistrations[username]] : []; showDashboard(role, username);
+            } else { document.getElementById('login').style.display='block'; }
+        };
+    </script>
+</body>
+</html>
